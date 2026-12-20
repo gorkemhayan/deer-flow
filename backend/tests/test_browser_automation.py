@@ -27,6 +27,7 @@ from deerflow.community.browser_automation.session import (
     PageSnapshot,
     SnapshotElement,
     browser_multi_worker_error,
+    redact_browser_url,
 )
 
 
@@ -1451,3 +1452,16 @@ async def test_live_frame_schedulers_retain_task_reference(schedule_attr, coro_a
 
     assert session._background_tasks == set()
     assert getattr(session, pending_attr) is False
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("https://alice:s3cret@intranet.example.com/a?token=x#f", "https://intranet.example.com/a"),
+        ("ws://user:p%40ss@127.0.0.1:9222/devtools/browser/abc", "ws://127.0.0.1:9222/devtools/browser/abc"),
+        ("https://token@[::1]:8443/x", "https://[::1]:8443/x"),
+        ("https://example.com/path?q=1", "https://example.com/path"),
+    ],
+)
+def test_redact_browser_url_drops_userinfo(url, expected):
+    assert redact_browser_url(url) == expected
